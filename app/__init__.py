@@ -1,7 +1,7 @@
 from flask import Flask, jsonify
 
 from .config import config_by_name
-from .extensions import cache, db, migrate
+from .extensions import cache, db, limiter, migrate
 from .middleware import load_current_user
 from .services import ServiceError
 
@@ -21,12 +21,15 @@ def create_app(config_name="development"):
     db.init_app(app)
     migrate.init_app(app, db)  # flask db init / migrate / upgrade / stamp
     cache.init_app(app)  # SimpleCache, settings from the config class
+    limiter.init_app(app)  # per-IP rate limits
     app.before_request(load_current_user)
     app.register_error_handler(ServiceError, handle_service_error)
 
     from .routes.auth import auth_bp
+    from .routes.favorites import favorites_bp
     from .routes.recipes import recipes_bp
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(favorites_bp)
     app.register_blueprint(recipes_bp, url_prefix="/recipes")
     return app

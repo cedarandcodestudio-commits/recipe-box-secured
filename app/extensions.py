@@ -3,7 +3,8 @@
 The same three steps for every extension: a module-level object here,
 init_app(app) in the factory, settings from the config class.
 """
-
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from flask_caching import Cache
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
@@ -13,7 +14,7 @@ from sqlalchemy.engine import Engine
 db = SQLAlchemy()
 migrate = Migrate()
 cache = Cache()
-
+limiter = Limiter(key_func=get_remote_address)
 
 @event.listens_for(Engine, "connect")
 def enforce_foreign_keys(dbapi_connection, connection_record):
