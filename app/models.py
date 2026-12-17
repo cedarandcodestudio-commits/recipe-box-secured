@@ -34,6 +34,7 @@ class Recipe(db.Model):
     instructions = db.Column(db.Text, nullable=False, default="")
     is_public = db.Column(db.Integer, nullable=False, default=1)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    prep_time = db.Column(db.Integer)
 
     user = db.relationship("User", back_populates="recipes")
 
@@ -45,6 +46,7 @@ class Recipe(db.Model):
             "instructions": self.instructions,
             "is_public": bool(self.is_public),
             "user_id": self.user_id,
+            "prep_time": self.prep_time,
         }
 
     def __repr__(self):
