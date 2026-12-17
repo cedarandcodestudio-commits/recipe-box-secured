@@ -5,5 +5,7 @@ init_app(app) in the factory, settings from the config class.
 """
 
 from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
 
 db = SQLAlchemy()
+migrate = Migrate()
