@@ -19,25 +19,24 @@ def get_recipe(recipe_id):
 
 @recipes_bp.post("")
 @login_required
-@cache.cached(timeout=10)
 def create_recipe():
     recipe = recipe_service.create_recipe(request.get_json(silent=True), g.current_user)
+    cache.delete("recipe_stats")
     return jsonify(recipe), 201
 
 
 @recipes_bp.patch("/<int:recipe_id>")
 @login_required
-@cache.cached(timeout=10)
 def update_recipe(recipe_id):
     data = request.get_json(silent=True)
-    return jsonify(recipe_service.update_recipe(recipe_id, data, g.current_user))
+    recipe = recipe_service.update_recipe(recipe_id, data, g.current_user)
+    cache.delete("recipe_stats")
+    return jsonify(recipe)
 
 
 @recipes_bp.delete("/<int:recipe_id>")
 @login_required
-@cache.cached(timeout=10)
 def delete_recipe(recipe_id):
     recipe_service.delete_recipe(recipe_id, g.current_user)
+    cache.delete("recipe_stats")
     return "", 204
-def list_recipes(user):
-    print(">>> running /recipes DB query")
