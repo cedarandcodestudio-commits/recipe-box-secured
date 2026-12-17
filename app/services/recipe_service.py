@@ -1,8 +1,3 @@
-"""Business rules for recipes: who may see, create, change and delete what.
-
-Reads (the list and the single-recipe lookup) go through the ORM; create,
-update and delete still use the hand-written queries in models.py until Lesson 3.
-"""
 """Business rules for recipes: who may see, create, change and delete what."""
 from sqlalchemy.exc import IntegrityError
 
@@ -13,7 +8,7 @@ from . import ServiceError
 
 def is_owner_or_admin(user, recipe):
     return user is not None and (
-        user["id"] == recipe["user_id"] or user["role"] == "admin"
+        recipe.user.id == user["id"] or user["role"] == "admin"
     )
 
 
@@ -35,7 +30,7 @@ def get_recipe(recipe_id, user):
     if not recipe.is_public:
         if user is None:
             raise ServiceError("authentication required", 401)
-        if not is_owner_or_admin(user, recipe.to_dict()):
+        if not is_owner_or_admin(user, recipe):
             raise ServiceError("this recipe is private", 403)
     return recipe.to_dict()
 
@@ -63,7 +58,7 @@ def update_recipe(recipe_id, data, user):
     recipe = db.session.get(Recipe, recipe_id)
     if recipe is None:
         raise ServiceError("recipe not found", 404)
-    if not is_owner_or_admin(user, recipe.to_dict()):
+    if not is_owner_or_admin(user, recipe):
         raise ServiceError("you can only edit your own recipes", 403)
     if not data:
         raise ServiceError("a JSON body is required", 400)
@@ -88,7 +83,7 @@ def delete_recipe(recipe_id, user):
     recipe = db.session.get(Recipe, recipe_id)
     if recipe is None:
         raise ServiceError("recipe not found", 404)
-    if not is_owner_or_admin(user, recipe.to_dict()):
+    if not is_owner_or_admin(user, recipe):
         raise ServiceError("you can only delete your own recipes", 403)
     db.session.delete(recipe)
     db.session.commit()
