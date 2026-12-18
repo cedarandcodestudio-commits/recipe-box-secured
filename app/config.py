@@ -25,8 +25,6 @@ class Config:
     DATABASE = project_path(os.environ.get("DATABASE_PATH", "instance/recipes.db"))
     SQLALCHEMY_DATABASE_URI = sqlite_uri(DATABASE)
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
-    CACHE_TYPE = "SimpleCache"
-    CACHE_DEFAULT_TIMEOUT = 10
 
 
 class DevelopmentConfig(Config):

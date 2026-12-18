@@ -1,5 +1,3 @@
-from .extensions import cache, db, migrate
-
 class ServiceError(Exception):
     """A business rule said no. The app turns it into {"error": message}, status."""
 
