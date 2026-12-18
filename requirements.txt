@@ -4,5 +4,3 @@ python-dotenv
 flask-sqlalchemy
 
 Flask-Migrate
-Flask-Caching
-httpx==0.29.0
