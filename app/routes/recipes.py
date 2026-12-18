@@ -3,11 +3,11 @@ from flask import Blueprint, g, jsonify, request
 from ..extensions import cache
 from ..middleware import login_required
 from ..services import recipe_service
-
+from ..extensions import cache
 recipes_bp = Blueprint("recipes", __name__)
 
-
 @recipes_bp.get("")
+@cache.cached(timeout=10)
 def list_recipes():
     return jsonify(recipe_service.list_recipes(g.current_user))
 
@@ -20,6 +20,7 @@ def recipe_stats():
 
 
 @recipes_bp.get("/<int:recipe_id>")
+@cache.cached(timeout=10)
 def get_recipe(recipe_id):
     return jsonify(recipe_service.get_recipe(recipe_id, g.current_user))
 

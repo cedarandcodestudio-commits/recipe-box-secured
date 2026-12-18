@@ -1,7 +1,12 @@
+<<<<<<< HEAD
 """Business rules for recipes: who may see, create, change and delete what.
 
 Every read and write goes through the ORM session.
 """
+=======
+"""Business rules for recipes: who may see, create, change and delete what."""
+from sqlalchemy.exc import IntegrityError
+>>>>>>> 906d70b3555243beea8385fff33162a1eec8790c
 
 from datetime import datetime, timezone
 
@@ -11,11 +16,14 @@ from ..extensions import db
 from ..models import Recipe, User
 from . import ServiceError
 
-
 def is_owner_or_admin(user, recipe):
     """Ownership is read through the relationship: the recipe's owner."""
     return user is not None and (
+<<<<<<< HEAD
         recipe.owner.id == user["id"] or user["role"] == "admin"
+=======
+        recipe.user.id == user["id"] or user["role"] == "admin"
+>>>>>>> 906d70b3555243beea8385fff33162a1eec8790c
     )
 
 
@@ -93,25 +101,45 @@ def _commit_or_conflict():
 def create_recipe(data, user):
     if not data or not data.get("title") or not data.get("ingredients"):
         raise ServiceError("title and ingredients are required", 400)
+<<<<<<< HEAD
     owner = db.session.get(User, user["id"])
     if owner is None:
         # The token names a user who no longer exists: the foreign key would refuse the row.
         raise ServiceError("authentication required", 401)
+=======
+>>>>>>> 906d70b3555243beea8385fff33162a1eec8790c
     recipe = Recipe(
         title=data["title"],
         ingredients=data["ingredients"],
         instructions=data.get("instructions", ""),
         is_public=1 if data.get("is_public", True) else 0,
+<<<<<<< HEAD
         servings=_servings(data),
         owner=owner,
     )
     db.session.add(recipe)
     _commit_or_conflict()
+=======
+        user_id=user["id"],
+    )
+    db.session.add(recipe)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        raise ServiceError("a recipe with that title already exists", 409)
+>>>>>>> 906d70b3555243beea8385fff33162a1eec8790c
     return recipe.to_dict()
 
 
 def update_recipe(recipe_id, data, user):
+<<<<<<< HEAD
     recipe = _find(recipe_id)
+=======
+    recipe = db.session.get(Recipe, recipe_id)
+    if recipe is None:
+        raise ServiceError("recipe not found", 404)
+>>>>>>> 906d70b3555243beea8385fff33162a1eec8790c
     if not is_owner_or_admin(user, recipe):
         raise ServiceError("you can only edit your own recipes", 403)
     if not data:
@@ -129,12 +157,28 @@ def update_recipe(recipe_id, data, user):
         changed = True
     if not changed:
         raise ServiceError("nothing to update", 400)
+<<<<<<< HEAD
     _commit_or_conflict()
     return recipe.to_dict()
 
 
 def delete_recipe(recipe_id, user):
     recipe = _find(recipe_id)
+=======
+    for column, value in changes.items():
+        setattr(recipe, column, value)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        raise ServiceError("a recipe with that title already exists", 409)
+    return recipe.to_dict()
+
+def delete_recipe(recipe_id, user):
+    recipe = db.session.get(Recipe, recipe_id)
+    if recipe is None:
+        raise ServiceError("recipe not found", 404)
+>>>>>>> 906d70b3555243beea8385fff33162a1eec8790c
     if not is_owner_or_admin(user, recipe):
         raise ServiceError("you can only delete your own recipes", 403)
     db.session.delete(recipe)
