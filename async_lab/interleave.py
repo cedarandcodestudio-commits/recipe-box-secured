@@ -7,7 +7,7 @@ async def worker(name, delay):
     for step in range(1, 4):
         print(f"{name} step {step}")
         if name == "A" and step == 1:      # added
-            time.sleep(2)                  # added: blocks everything
+            await asyncio.sleep(2)         # added: non-blocking alternative
         await asyncio.sleep(delay)
 
 async def main():
