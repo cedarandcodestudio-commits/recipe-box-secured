@@ -48,3 +48,7 @@ def delete_recipe(recipe_id):
     recipe_service.delete_recipe(recipe_id, g.current_user)
     cache.delete("recipe_stats")
     return "", 204
+
+@recipes_bp.get("/slow-async")
+async def slow_async():
+    return {"status": "ok"}

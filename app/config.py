@@ -27,6 +27,7 @@ class Config:
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
     CACHE_TYPE = "SimpleCache"  # in-process memory; each running app has its own
     CACHE_DEFAULT_TIMEOUT = 60
+    SLOW_SERVICE_URL = os.environ.get("SLOW_SERVICE_URL", "http://127.0.0.1:5001")
 
 
 class DevelopmentConfig(Config):

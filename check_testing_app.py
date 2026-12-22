@@ -10,14 +10,9 @@ the development database was not touched.
 
 import os
 
-<<<<<<< HEAD
 from app import create_app
 from app.extensions import db
 from app.models import Recipe, User
-=======
-from wsgi import create_app
-from app.db import get_db, init_db
->>>>>>> 906d70b3555243beea8385fff33162a1eec8790c
 
 
 def row_counts(app):
