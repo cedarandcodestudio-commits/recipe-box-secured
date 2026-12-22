@@ -1,36 +1,49 @@
-﻿# Decision Rule (DRAFT)
+﻿Copy-Item async_lab\DECISION_RULE.md async_lab\DECISION_RULE.backup.md
 
-My measurements:
-- HTTP, 3 calls to slow service: sync 3.01s, threaded 1.01s
-- HTTP, 5 calls: sync 5.02s, threaded 1.01s
-- CPU loop (pure Python): single 0.42s, 4x sequential 0.41s, 4x threaded 0.43s
+@'
+# Decision Rule
 
-## 1. When I'll use synchronous only
-- Few calls, or calls that are already fast.
-- Steps that depend on each other (call B needs the result of call A).
-- Simplicity matters more than speed. Sync code is easiest to read, debug and test.
-- Why not threads/async here: they add complexity without saving meaningful time.
+## My measurements
 
-## 2. When I'll use threads
-- Several independent I/O tasks that mostly wait (HTTP calls, file or database reads).
-- Evidence: 3 calls dropped from 3.01s to 1.01s, and 5 calls from 5.02s to 1.01s. The waits overlapped.
-- Works with normal blocking libraries like httpx.Client.
-- Why not threads for CPU work: my CPU loop got no faster with threads (0.41s vs 0.43s) because of the GIL.
+| HTTP calls (about 1s each) | Sync | Threads | Async sequential | Async gather |
+|---|---|---|---|---|
+| 1 | 1.02s | 1.01s | 1.04s | 1.04s |
+| 3 | 3.01s | 1.01s | 3.02s | 1.01s |
+| 5 | 5.02s | 1.01s | 5.03s | 1.01s |
 
-## 3. When I'd consider async (future)
-- Lots of I/O tasks at once (hundreds or thousands of requests or connections).
-- Async uses one thread and an event loop, so it scales to many waits with less overhead than one thread per task.
-- Needs async-aware libraries (e.g. httpx.AsyncClient) and async/await throughout.
-- Why not async for a handful of calls: threads already got me about 1s with simpler code.
+CPU loop (pure Python): single 0.42s, 4x sequential 0.41s, 4x threaded 0.43s
 
-## 4. Where processes fit (out of scope to implement here)
-- CPU-bound pure Python work that needs real parallelism across cores.
-- Each process has its own interpreter and its own GIL, so work can run on several cores at once.
-- Why not threads: my CPU test showed threads just take turns under the GIL.
-- Trade-off: more memory and startup cost, and data must be passed between processes.
+## 1. When I pick sequential
+- There is only one call, or the calls are already fast.
+- Each step needs the result of the one before it.
+- Evidence: one call took about 1s in every version, so threads and async gained nothing.
+
+## 2. When I pick threads
+- I have a handful of independent I/O calls.
+- My code or libraries are blocking (like httpx.Client) and I don't want to rewrite them as async.
+- Evidence: 5 calls dropped from 5.02s to 1.01s.
+- Not for CPU work: my CPU loop went from 0.41s to 0.43s with threads because of the GIL.
+
+## 3. When I pick async I/O with httpx.AsyncClient
+- I have many independent I/O calls, or the app is already async.
+- My libraries support async, and I run the calls concurrently with asyncio.gather.
+- Evidence: 5 calls dropped from 5.03s (awaited one by one) to 1.01s (gather).
+- Writing async is not enough: async sequential (5.03s) was no faster than sync (5.02s).
+
+## 4. Threads or async?
+- My timings show a tie at 5 calls (1.01s each), so speed does not decide it at this size.
+- I choose based on whether my code is blocking or async, and how many calls I have.
+- Async should scale better to hundreds of calls because it doesn't need a thread per call. I have not measured this.
+
+## 5. CPU-bound work
+- Neither threads nor async helps, because there is no waiting to overlap.
+- Processes are the option to look at (not tested here).
 
 ## Quick rule
-- Mostly waiting, a few tasks: threads
-- Mostly waiting, many tasks: async
-- Mostly computing in Python: processes
-- Simple, sequential or fast: plain sync
+- One call, or dependent steps: sequential
+- A few independent waits with blocking code: threads
+- Many independent waits with async code: AsyncClient + gather
+- Heavy Python computation: processes
+'@ | Set-Content -Path async_lab\DECISION_RULE.md -Encoding utf8
+
+Get-Content async_lab\DECISION_RULE.md
