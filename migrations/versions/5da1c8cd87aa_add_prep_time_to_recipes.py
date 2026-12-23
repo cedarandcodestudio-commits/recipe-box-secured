@@ -1,7 +1,7 @@
-"""Add prep_time to recipes
+﻿"""Add prep_time to recipes
 
 Revision ID: 5da1c8cd87aa
-Revises: afecf6f7b23a
+Revises: 4673c4b79417
 Create Date: 2026-12-17 15:06:36.382010
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = '5da1c8cd87aa'
-down_revision = 'afecf6f7b23a'
+down_revision = '4673c4b79417'
 branch_labels = None
 depends_on = None
 
