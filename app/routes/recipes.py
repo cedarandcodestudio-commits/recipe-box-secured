@@ -1,11 +1,15 @@
-from flask import Blueprint, current_app, g, jsonify, request
-import asyncio
+from time import time
 
+from flask import Blueprint, current_app, g, jsonify, request
+
+import asyncio
 import httpx
-from ..extensions import cache
+from ..extensions import cache, db
+from ..models import Recipe
 from ..middleware import login_required
 from ..services import recipe_service
-from ..extensions import cache
+
+
 recipes_bp = Blueprint("recipes", __name__)
 
 @recipes_bp.get("")
@@ -53,6 +57,7 @@ def delete_recipe(recipe_id):
 
 @recipes_bp.get("/slow-async")
 async def slow_async():
+    first_recipe = db.session.scalars(db.select(Recipe)).first()  # blocking
     base_url = current_app.config["SLOW_SERVICE_URL"]
     ingredients = ["milk", "rice", "flour"]
     urls = [f"{base_url}/nutrition/{ingredient}" for ingredient in ingredients]
@@ -61,4 +66,7 @@ async def slow_async():
         coros = [client.get(url) for url in urls]
         responses = await asyncio.gather(*coros)
 
-    return {"statuses": [response.status_code for response in responses]}
+    return {
+        "first_recipe": first_recipe.title if first_recipe else None,
+        "statuses": [response.status_code for response in responses],
+    }
