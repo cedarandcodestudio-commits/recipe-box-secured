@@ -1,5 +1,7 @@
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
+import asyncio
 
+import httpx
 from ..extensions import cache
 from ..middleware import login_required
 from ..services import recipe_service
@@ -51,4 +53,12 @@ def delete_recipe(recipe_id):
 
 @recipes_bp.get("/slow-async")
 async def slow_async():
-    return {"status": "ok"}
+    base_url = current_app.config["SLOW_SERVICE_URL"]
+    ingredients = ["milk", "rice", "flour"]
+    urls = [f"{base_url}/nutrition/{ingredient}" for ingredient in ingredients]
+
+    async with httpx.AsyncClient() as client:
+        coros = [client.get(url) for url in urls]
+        responses = await asyncio.gather(*coros)
+
+    return {"statuses": [response.status_code for response in responses]}
