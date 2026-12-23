@@ -1,7 +1,7 @@
 from time import time
 
 from flask import Blueprint, current_app, g, jsonify, request
-
+from urllib.parse import quote
 import asyncio
 import httpx
 from ..extensions import cache, db
@@ -70,3 +70,29 @@ async def slow_async():
         "first_recipe": first_recipe.title if first_recipe else None,
         "statuses": [response.status_code for response in responses],
     }
+NUTRITION_TIMEOUT = 2  # seconds per ingredient
+
+
+async def fetch_nutrition(client, base_url, ingredient):
+    url = f"{base_url}/nutrition/{quote(ingredient, safe='')}"
+    try:
+        response = await asyncio.wait_for(client.get(url), timeout=NUTRITION_TIMEOUT)
+        response.raise_for_status()
+        return {"ingredient": ingredient, "status": "ok", "nutrition": response.json()}
+    except (TimeoutError, httpx.HTTPError):
+        return {"ingredient": ingredient, "status": "unavailable", "nutrition": None}
+
+
+@recipes_bp.get("/<int:recipe_id>/nutrition")
+async def recipe_nutrition(recipe_id):
+    recipe = recipe_service.get_recipe(recipe_id, g.current_user)
+    ingredients = [i.strip() for i in recipe["ingredients"].split(",") if i.strip()]
+    base_url = current_app.config["SLOW_SERVICE_URL"]
+
+    async with httpx.AsyncClient() as client:
+        # All ingredients at the same time
+        results = await asyncio.gather(
+            *[fetch_nutrition(client, base_url, i) for i in ingredients]
+        )
+
+    return {"recipe": recipe["title"], "results": results}

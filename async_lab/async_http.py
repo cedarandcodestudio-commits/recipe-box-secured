@@ -1,25 +1,31 @@
 import asyncio
+import json
 import time
-
-import httpx
+import urllib.request
 
 BASE_URL = "http://127.0.0.1:5001/nutrition/"
 
 
+def fetch_sync(ingredient):
+    with urllib.request.urlopen(BASE_URL + ingredient) as response:
+        if response.status >= 400:
+            raise urllib.error.HTTPError(
+                response.url, response.status, response.reason, response.headers, None
+            )
+        return json.loads(response.read().decode("utf-8"))
+
+
 async def fetch(client, ingredient):
-    response = await client.get(BASE_URL + ingredient)
-    response.raise_for_status()
-    return response.json()
+    return await asyncio.to_thread(fetch_sync, ingredient)
 
 
 async def run_series(label, ingredients):
-    async with httpx.AsyncClient() as client:
-        start = time.perf_counter()
-        # Build the coroutines; nothing is sent yet
-        coros = [fetch(client, ingredient) for ingredient in ingredients]
-        # Run them all concurrently and wait for every result
-        results = await asyncio.gather(*coros)
-        end = time.perf_counter()
+    start = time.perf_counter()
+    # Build the coroutines; nothing is sent yet
+    coros = [fetch(None, ingredient) for ingredient in ingredients]
+    # Run them all concurrently and wait for every result
+    results = await asyncio.gather(*coros)
+    end = time.perf_counter()
     print(f"{label} async gather total: {end - start:.2f}s ({len(results)} results)")
 
 
