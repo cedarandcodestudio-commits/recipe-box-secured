@@ -10,28 +10,27 @@ five-call total: 5.02s
 Notes: All calls made sequentially with httpx.Client(). Each call takes ~1s, so total time grows linearly with the number of calls.
 @'
 
+$path = "async_lab\TIMINGS.md"
+$old = ((Get-Content $path -Raw) -split "(?m)^## Fan-out endpoint")[0].TrimEnd()
+$new = @'
 ## Fan-out endpoint: GET /recipes/<id>/nutrition
 
-Recipe 1 (Shakshuka), 6 ingredients, one slow-service call each (about 1s per call).
+Recipe 1 (Shakshuka), 6 ingredients, one slow-service call each, 2s timeout per call.
 Measured with curl, one run each.
 
-| Version | Timeout per call | Total | Result |
-|---|---|---|---|
-| Before: one at a time | 2s | 6.13s | 6 ok |
-| After: asyncio.gather | 2s | 1.12s | 6 ok |
-| Fallback test: gather | 0.5s | 0.61s | 6 unavailable, no error page |
+| Version | Service UP | Service DOWN |
+|---|---|---|
+| Sequential | 6.14s, 200, all ok | 12.06s, 200 |
+| Concurrent (gather) | 1.03s, 200, all ok | 2.02s, 200, all fallback |
 
-### Why async for this endpoint
-- Sequential: the waits add up, so 6 ingredients took 6.13s. It would get slower with every ingredient.
-- Threads: these should give a similar time, since they tied with gather in my earlier 5-call test. I did not measure them here. I chose async because each call needs a timeout, and wait_for can cancel a slow call, while a running thread cannot easily be stopped.
-- Processes: no benefit, because the work is waiting, not computing.
+### Observations
+- UP: sequential adds up 6 waits of about 1s. Concurrent takes about as long as one call.
+- DOWN: each call used its full 2s limit. Sequential paid that 6 times, concurrent paid it once.
+- The app never crashed. Failed ingredients come back as "fallback" with null nutrition.
+- Separate test with a 0.5s limit: all 6 fell back in 0.61s.
 
-### Timeout and fallback
-- 2s leaves room above the normal 1s response. The cost is losing any result that takes longer than 2s.
-- An ingredient that fails or times out is marked "unavailable", and the rest are still returned.
-
-### Limits
-- Each request still uses one Flask worker. Async makes one request faster, but does not let Flask serve more users at once.
-- The recipe lookup is a blocking database query. It is fine here because it is quick and runs before the calls start.
-'@ | Add-Content -Path async_lab\TIMINGS.md -Encoding utf8
-Get-Content async_lab\TIMINGS.md
+### Why async + gather
+This endpoint makes one HTTP call per ingredient and spends almost all its time waiting, so overlapping the waits cut 6.14s to 1.03s. A sequential view gets slower with every ingredient, and with the service down it kept the client waiting 12.06s instead of 2.02s. Threads would probably be about as fast (not measured here), but wait_for can cancel a slow call, while a running thread can't easily be stopped.
+'@
+Set-Content $path -Value ($old + "`r`n`r`n" + $new) -Encoding utf8
+Get-Content $path

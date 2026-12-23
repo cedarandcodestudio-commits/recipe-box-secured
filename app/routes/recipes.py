@@ -80,8 +80,7 @@ async def fetch_nutrition(client, base_url, ingredient):
         response.raise_for_status()
         return {"ingredient": ingredient, "status": "ok", "nutrition": response.json()}
     except (TimeoutError, httpx.HTTPError):
-        return {"ingredient": ingredient, "status": "unavailable", "nutrition": None}
-
+               return {"ingredient": ingredient, "status": "fallback", "nutrition": None}
 
 @recipes_bp.get("/<int:recipe_id>/nutrition")
 async def recipe_nutrition(recipe_id):
@@ -95,4 +94,13 @@ async def recipe_nutrition(recipe_id):
             *[fetch_nutrition(client, base_url, i) for i in ingredients]
         )
 
+    return {"recipe": recipe["title"], "results": results}
+
+@recipes_bp.get("/<int:recipe_id>/nutrition-seq")
+async def recipe_nutrition_seq(recipe_id):
+    recipe = recipe_service.get_recipe(recipe_id, g.current_user)
+    ingredients = [i.strip() for i in recipe["ingredients"].split(",") if i.strip()]
+    base_url = current_app.config["SLOW_SERVICE_URL"]
+    async with httpx.AsyncClient() as client:
+        results = [await fetch_nutrition(client, base_url, i) for i in ingredients]
     return {"recipe": recipe["title"], "results": results}
